@@ -109,8 +109,11 @@ input,select{width:100%;background:#0a0f15;color:#f4f7fb;border:1px solid #2a354
 </select></div>
 <div class="field"><label>Conta</label><select id="account"></select></div>
 
-<div class="field"><label>Pagamento</label><select id="payment" onchange="toggleInstallment()">
-<option value="avista">À vista</option><option value="parcelado">Parcelado</option>
+<div class="field"><label>Forma de pagamento</label><select id="payment" onchange="toggleInstallment()">
+<option value="pix">Pix</option>
+<option value="avista">À vista</option>
+<option value="credito">Crédito</option>
+<option value="parcelado">Parcelado</option>
 </select></div>
 
 <div id="installmentFields" class="hidden">
@@ -227,7 +230,8 @@ if(x.payment==='parcelado'){
 const last=lastInstallmentMonth(x.firstMonth,x.installments);
 extra=`<div class="installment">Parcelado: ${x.installments}x • 1ª ${money(x.firstInstallment)} • ${formatMonth(x.firstMonth)} → última: ${formatMonth(last)}</div>`;
 }
-return `<div class="tx"><div><div class="tx-title">${safe(x.desc)}</div><small>${safe(x.category)} • ${safe(x.account)}</small>${extra}</div>
+const paymentLabel = ({pix:'Pix',avista:'À vista',credito:'Crédito',parcelado:'Parcelado'})[x.payment] || '';
+return `<div class="tx"><div><div class="tx-title">${safe(x.desc)}</div><small>${safe(x.category)} • ${safe(x.account)}${paymentLabel ? ' • ' + paymentLabel : ''}</small>${extra}</div>
 <b class="${x.type==='income'?'in':'out'}">${x.type==='income'?'+':'−'} ${money(x.value)}</b></div>`;
 }).join('');
 }
@@ -330,7 +334,7 @@ function saveTransaction(){
 
   descEl.value='';
   valueEl.value='';
-  document.getElementById('payment').value='avista';
+  document.getElementById('payment').value='pix';
   document.getElementById('installments').value='';
   document.getElementById('firstInstallment').value='';
   document.getElementById('firstMonth').value='';
