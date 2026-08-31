@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#080b10">
-<meta name="description" content="Salazar Pay — controle simples das suas finanças">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <title>Salazar Pay — V1</title>
@@ -46,11 +45,17 @@ input,select{width:100%;background:#0a0f15;color:#f4f7fb;border:1px solid #2a354
 <div><div class="brand">Salazar <span>Pay</span></div><div class="subtitle">Seu dinheiro, sob controle.</div></div>
 <button class="primary" onclick="openModal('txModal')">+ Adicionar</button>
 </header>
+<div style="display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap;">
+ <button class="smallbtn" style="flex:1;min-width:150px;" onclick="exportBackup()">💾 Exportar backup</button>
+ <button class="smallbtn" style="flex:1;min-width:150px;" onclick="document.getElementById('backupFile').click()">📥 Restaurar backup</button>
+ <input id="backupFile" type="file" accept=".json,application/json" style="display:none;">
+</div>
+
 
 <div class="layout">
 <main>
 <section class="card">
-<div class="muted">Salário mensal</div>
+<div class="muted">Meu dinheiro</div>
 <div class="salaryline"><div class="salary" id="salary"></div><button class="smallbtn" onclick="editSalary()">✏ Editar</button></div>
 <div class="balance-label muted">Saldo atual</div>
 <div class="balance" id="balance"></div>
@@ -78,7 +83,7 @@ input,select{width:100%;background:#0a0f15;color:#f4f7fb;border:1px solid #2a354
 <div class="modal" id="salaryModal">
 <div class="modalbox">
 <div class="row"><h2>Editar salário</h2><button class="smallbtn" onclick="closeModal('salaryModal')">✕</button></div>
-<div class="field"><label>Salário mensal</label><input id="salaryValue" type="number" min="0" step="0.01"></div>
+<div class="field"><label>Meu dinheiro</label><input id="salaryValue" type="number" min="0" step="0.01"></div>
 <div class="actions"><button class="cancel" onclick="closeModal('salaryModal')">Cancelar</button><button class="primary" onclick="saveSalary()">Salvar</button></div>
 </div>
 </div>
@@ -136,6 +141,67 @@ return {
 income:data.transactions.filter(x=>x.type==='income').reduce((s,x)=>s+x.value,0),
 expense:data.transactions.filter(x=>x.type==='expense').reduce((s,x)=>s+x.value,0)
 }}
+
+function exportBackup(){
+  const backup = {
+    app: "SalazarPay",
+    version: 1,
+    createdAt: new Date().toISOString(),
+    data
+  };
+
+  const blob = new Blob([JSON.stringify(backup, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const date = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = `SalazarPay-backup-${date}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+
+  alert("Backup exportado com sucesso. Guarde esse arquivo em um local seguro.");
+}
+
+document.getElementById("backupFile").addEventListener("change", async (event)=>{
+  const file = event.target.files[0];
+  if(!file) return;
+
+  try{
+    const backup = JSON.parse(await file.text());
+
+    if(!backup || backup.app !== "SalazarPay" || !backup.data){
+      throw new Error("Backup inválido");
+    }
+
+    const restored = {
+      salary: Number.isFinite(Number(backup.data.salary)) ? Number(backup.data.salary) : 0,
+      accounts: (backup.data.accounts && typeof backup.data.accounts === "object") ? backup.data.accounts : {},
+      transactions: Array.isArray(backup.data.transactions) ? backup.data.transactions : []
+    };
+
+    if(!("Dinheiro" in restored.accounts)) restored.accounts.Dinheiro = 0;
+
+    if(!confirm(
+      `O backup contém ${restored.transactions.length} lançamento(s). ` +
+      `Restaurar vai substituir os dados financeiros atuais deste aparelho. Continuar?`
+    )){
+      event.target.value = "";
+      return;
+    }
+
+    data = restored;
+    localStorage.setItem(KEY, JSON.stringify(data));
+    render();
+    alert("Backup restaurado com sucesso.");
+  }catch(err){
+    alert("Não foi possível restaurar o backup. Verifique se o arquivo é do Salazar Pay.");
+  }finally{
+    event.target.value = "";
+  }
+}
+
 function render(){
 const t=totals();
 document.getElementById('salary').textContent=money(data.salary);
@@ -288,9 +354,7 @@ render();
 </script>
 <script>
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(console.error);
-  });
+  window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(console.error));
 }
 </script>
 </body>
