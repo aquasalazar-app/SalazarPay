@@ -48,6 +48,7 @@ input,select{width:100%;background:#0a0f15;color:#f4f7fb;border:1px solid #2a354
 <div style="display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap;">
  <button class="smallbtn" style="flex:1;min-width:150px;" onclick="exportBackup()">💾 Exportar backup</button>
  <button class="smallbtn" style="flex:1;min-width:150px;" onclick="document.getElementById('backupFile').click()">📥 Restaurar backup</button>
+ <button class="smallbtn" style="flex:1;min-width:150px;" onclick="resetData()">🗑️ Zerar todos os dados</button>
  <input id="backupFile" type="file" accept=".json,application/json" style="display:none;">
 </div>
 
@@ -144,6 +145,14 @@ return {
 income:data.transactions.filter(x=>x.type==='income').reduce((s,x)=>s+x.value,0),
 expense:data.transactions.filter(x=>x.type==='expense').reduce((s,x)=>s+x.value,0)
 }}
+
+function resetData(){
+  if(!confirm("Isso vai apagar salário, contas e todos os lançamentos do Salazar Pay neste aparelho. Continuar?")) return;
+  data = {salary:0, accounts:{Caixa:0,Nubank:0,Dinheiro:0}, transactions:[]};
+  localStorage.setItem(KEY, JSON.stringify(data));
+  render();
+  alert("Salazar Pay zerado com sucesso.");
+}
 
 function exportBackup(){
   const backup = {
